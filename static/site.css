@@ -70,11 +70,7 @@ h3 { font-size: 1rem; }
 .brand { display: inline-flex; align-items: center; gap: 12px; justify-self: start; color: var(--text); }
 .brand strong { display: block; font: 700 14px/1.2 "Bahnschrift", "Segoe UI", sans-serif; letter-spacing: .14em; white-space: nowrap; }
 .brand small { display: block; color: var(--amber); font: 600 11px/1.4 "Segoe UI", sans-serif; letter-spacing: .11em; margin-top: 3px; }
-.brand-mark { width: 38px; height: 38px; border: 1px solid #a58549; border-radius: 50%; position: relative; display: grid; place-items: center; flex: none; background: #24231c; }
-.brand-mark::before, .brand-mark::after, .brand-mark i { content: ""; position: absolute; border: 1px solid var(--amber); }
-.brand-mark::before { width: 15px; height: 15px; transform: rotate(45deg); }
-.brand-mark::after { width: 4px; height: 4px; transform: rotate(45deg); background: var(--amber); }
-.brand-mark i { width: 25px; height: 25px; border-radius: 50%; border-color: #735d36; }
+.brand-mark { flex: none; }
 .site-nav { display: flex; justify-content: center; gap: clamp(12px, 1.65vw, 28px); height: 100%; }
 .site-nav a { display: grid; align-items: center; position: relative; min-width: max-content; color: var(--muted); font-size: .94rem; font-weight: 600; }
 .site-nav a:hover, .site-nav a[aria-current] { color: var(--amber); }

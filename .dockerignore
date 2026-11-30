@@ -5,6 +5,7 @@
 !archive_quests/*.py
 !static/
 !static/*.css
+!static/favicon.svg
 !static/*.html
 !static/*.js
 !upstream_source_index.json.gz

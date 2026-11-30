@@ -26,7 +26,7 @@ from catalog_sources import GAME_MODEL_PATHS
 
 DEFAULT_PORT = 8768
 STATIC = PROJECT / "static"
-ASSETS = {"index.html", "site.css", "app.js", "ui.js", "views.js", "inventory-views.js",
+ASSETS = {"index.html", "favicon.svg", "site.css", "app.js", "ui.js", "views.js", "inventory-views.js",
            "map-viewer.js", "model-viewer.js", "building-viewer.js"}
 MAP_ROUTE = re.compile(r"/api/map/([a-zA-Z][a-zA-Z0-9_-]*)(?:/(image|markers))?")
 VERSION_PLACEHOLDER = b"__ARCHIVE_VERSION__"
