@@ -1,4 +1,4 @@
-"""Serve the read-only Galactic Archive on the local loopback address."""
+"""Serve the read-only Galactic Archive."""
 
 import argparse
 from functools import lru_cache
@@ -6,11 +6,12 @@ from hashlib import blake2s
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mimetypes
+from pathlib import Path
 import re
 import socket
 from urllib.parse import parse_qs, urlsplit
 
-from archive_config import PROJECT, add_source_options, select_profile
+from archive_config import ArchiveProfile, PROJECT, SourceRepository, add_source_options, select_profile
 from catalog_agent import LOOT_ROUTE, MANIFEST_ROUTE, MAX_DROPS, agent_guide, agent_manifest, loot_ranking
 from catalog_db import BROWSE_SORT, DIALOGUE_SORT, PLACEMENT_SORT, Catalog, KINDS, SCHEMA, packed
 from catalog_locations import MapLibrary
@@ -327,14 +328,29 @@ class ArchiveHandler(BaseHTTPRequestHandler):
         self.json(result)
 
 
+def mounted_profile(root, catalog, source_key):
+    paths = {role: root / role for role in ("clientdata", "client-tools", "game-data")}
+    if not paths["clientdata"].is_dir():
+        raise ValueError(f"Mount the client assets at {paths['clientdata']}.")
+    if source_key is not None and (not isinstance(source_key, str) or not re.fullmatch(r"[0-9a-f]{64}", source_key)):
+        raise ValueError("The catalog has an invalid source key.")
+    repositories = {role: SourceRepository(path) for role, path in paths.items() if path.is_dir()}
+    return ArchiveProfile(repositories, catalog.path.parent, key=source_key)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_source_options(parser)
+    parser.add_argument("--host", default="127.0.0.1", help="HTTP bind address. Defaults to loopback.")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--runtime-assets", type=Path,
+                        help="Serve an existing --database with clientdata, client-tools, and game-data mounted here.")
     args = parser.parse_args()
     packaged = (PROJECT / "asset-manifest.json").is_file()
+    if args.runtime_assets and (not args.database or packaged or args.sources or args.clientdata or args.client_tools):
+        parser.error("Use --runtime-assets with an explicit --database and its mounted asset directories.")
     try:
-        profile = select_profile(args, packaged=packaged)
+        profile = None if args.runtime_assets else select_profile(args, packaged=packaged)
         if packaged:
             from deployment_assets import missing_reference_assets
 
@@ -345,20 +361,23 @@ def main():
             parser.error("Run build_catalog.py with the selected source configuration before starting the server.")
         catalog = Catalog(database)
         metadata = catalog.metadata()
-        client = profile.clientdata
-        signature = client.installation.signature if isinstance(client, ClientAssetPath) else None
-        if metadata.get("schema") != SCHEMA or (not packaged and (
-            metadata.get("source_key") != profile.key or metadata.get("client_installation") != signature
-        )):
+        if metadata.get("schema") != SCHEMA:
             parser.error("Rebuild the catalog with build_catalog.py for the current source configuration.")
+        if args.runtime_assets:
+            profile = mounted_profile(args.runtime_assets, catalog, metadata.get("source_key"))
+        elif not packaged:
+            client = profile.clientdata
+            signature = client.installation.signature if isinstance(client, ClientAssetPath) else None
+            if metadata.get("source_key") != profile.key or metadata.get("client_installation") != signature:
+                parser.error("Rebuild the catalog with build_catalog.py for the current source configuration.")
     except (OSError, ValueError) as error:
         parser.error(str(error))
     try:
-        server = ArchiveServer(("127.0.0.1", args.port), catalog, profile)
-    except OSError as error:
+        server = ArchiveServer((args.host, args.port), catalog, profile)
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Cannot start the Archive on port {args.port}. {error}\n")
     with server:
-        print(f"Local: http://127.0.0.1:{server.server_port}/", flush=True)
+        print(f"Local: http://{args.host}:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

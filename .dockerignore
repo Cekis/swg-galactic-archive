@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!*.py
+!archive_quests/
+!archive_quests/*.py
+!static/
+!static/*.css
+!static/*.html
+!static/*.js
+!upstream_source_index.json.gz

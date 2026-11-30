@@ -1,0 +1,38 @@
+name: swg-galactic-archive
+
+services:
+  archive:
+    container_name: swg-galactic-archive
+    image: swg-galactic-archive:local
+    build: .
+    init: true
+    read_only: true
+    ports:
+      - "127.0.0.1:${SWG_ARCHIVE_PORT:-8768}:8768"
+    volumes:
+      - type: bind
+        source: "${SWG_ARCHIVE_CATALOG_DIR:?Set SWG_ARCHIVE_CATALOG_DIR in .local/docker.env}"
+        target: /catalog
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SWG_ARCHIVE_CLIENTDATA_DIR:?Set SWG_ARCHIVE_CLIENTDATA_DIR in .local/docker.env}"
+        target: /assets/clientdata
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SWG_ARCHIVE_CLIENT_TOOLS_DIR:-./.local/docker-empty}"
+        target: /assets/client-tools
+        read_only: true
+      - type: bind
+        source: "${SWG_ARCHIVE_GAME_DATA_DIR:-./.local/docker-empty}"
+        target: /assets/game-data
+        read_only: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8768/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 5

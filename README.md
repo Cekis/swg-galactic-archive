@@ -99,6 +99,57 @@ change. Select another file with `-SourcesConfig PATH`. Use `-Port`
 to choose a port or `-Background` to run a hidden process with its PID
 and logs under `.local/`.
 
+## Run in Docker
+
+The [Compose file](compose.yaml) builds the local image
+`swg-galactic-archive:local` and runs it as `swg-galactic-archive`. Use Docker
+with Compose and Linux containers.
+
+1. Configure the game sources and run the `build_catalog.py` command from
+   [Regenerate the catalog](#regenerate-the-catalog).
+2. Create `.local/docker-empty` for any unused optional asset mounts. Run
+   `New-Item -ItemType Directory -Force .local/docker-empty` in PowerShell
+   or `mkdir -p .local/docker-empty` in a Unix shell.
+3. Create `.local/docker.env` in the Archive checkout. Use the directory
+   containing the generated `catalog.sqlite3` and the same client data used
+   to build it.
+
+~~~dotenv
+SWG_ARCHIVE_CATALOG_DIR=".local/profiles/PROFILE_ID"
+SWG_ARCHIVE_CLIENTDATA_DIR="C:/Games/Star Wars Galaxies"
+# Set these if your catalog uses the corresponding inputs.
+# SWG_ARCHIVE_CLIENT_TOOLS_DIR="C:/SWG/client-tools"
+# SWG_ARCHIVE_GAME_DATA_DIR="C:/SWG/data"
+# Change the host port if 8768 is in use.
+# SWG_ARCHIVE_PORT=8769
+~~~
+
+The client data directory can be a game installation with TRE archives or
+an extracted asset directory. The image contains the Archive application
+and Pillow. Docker mounts the catalog and client assets read-only.
+
+From the Archive checkout, build and start the container.
+
+~~~text
+docker compose --env-file .local/docker.env up --build --detach --wait archive
+~~~
+
+The Archive listens on the host's loopback address. Open
+[http://127.0.0.1:8768/](http://127.0.0.1:8768/) or use the port set in
+`SWG_ARCHIVE_PORT`. Run these commands to check its health, read its logs,
+or stop it.
+
+~~~text
+docker compose --env-file .local/docker.env ps archive
+docker compose --env-file .local/docker.env logs archive
+docker compose --env-file .local/docker.env stop archive
+~~~
+
+After pulling application updates, rerun the build and start command.
+To refresh the catalog, stop the container, rebuild the catalog on the host,
+and update `SWG_ARCHIVE_CATALOG_DIR` if the profile directory changed. Then
+start the container again.
+
 ## Regenerate the catalog
 
 1. Update the selected source checkouts or edit the configuration. Commit
